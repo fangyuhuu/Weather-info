@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background-color: rgb(237, 246, 250);
+    }
+
+    .btn-area {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+
+      padding: 30px;
+    }
+
+    .btn {
+      width: 80px;
+      background-color: rgb(74, 111, 162);
+      color: white;
+      border: none;
+      border-radius: 20px;
+
+      padding: 7px 10px;
+
+      &:hover {
+        background-color: rgb(59, 88, 128);
+        transform: scale(1.1);
+      }
+    }
+
+    .btn:not(:focus) {
+      background-color: #ffffff;
+      color: rgb(59, 88, 128);
+      border: 2px solid rgb(59, 88, 128);
+    }
+
+    .card-region {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-around;
+      gap: 20px;
+      padding: 20px;
+    }
+
+    .card {
+      width: 300px;
+      height: 300px;
+      background-color: rgb(255, 255, 255);
+      border: 2px solid rgb(183, 183, 183);
+      border-radius: 30px;
+      padding: 20px;
+
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .card h2 {
+      grid-column: 1 / -1;
+      margin: 0;
+      padding: 12px;
+    }
+
+    .weather-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px;
+    }
+
+    .card img {
+     
+     padding: 12px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="btn-area">
+    <button type="button" class="btn">全臺</button>
+    <button type="button" class="btn">北部</button>
+    <button type="button" class="btn">中部</button>
+    <button type="button" class="btn">南部</button>
+    <button type="button" class="btn">東部</button>
+    <button type="button" class="btn">離島</button>
+  </div>
+
+  <div class="card-region">
+    <!-- <h2>臺中市</h2>
+    <div class="card">
+      <div class="weather-img">
+        <img src="./img/02-大太陽.svg" alt="">
+      </div>
+      <div class="weather-info">
+        <div class="wx"></div>
+        <div class="tempture"></div>
+        <div class="tempture"></div>
+        <div class="ci">舒適度</div>
+      </div>
+    </div>
+  </div> -->
+    <script>
+      // 二維陣列
+      const regionAll = [
+        ['基隆市', '新北市', '臺北市', '桃園市', '新竹市', '新竹縣', '苗栗縣', '臺中市', '南投縣', '彰化縣', '雲林縣', '嘉義市', '嘉義縣', '臺南市', '高雄市', '屏東縣',
+          '宜蘭縣', '花蓮縣', '臺東縣', '澎湖縣', '金門縣', '連江縣'
+        ],
+        ['基隆市', '新北市', '臺北市', '桃園市', '新竹市', '新竹縣', '苗栗縣'],
+        ['臺中市', '南投縣', '彰化縣', '雲林縣', '嘉義市', '嘉義縣'],
+        ['臺南市', '高雄市', '屏東縣'],
+        ['宜蘭縣', '花蓮縣', '臺東縣'],
+        ['澎湖縣', '金門縣', '連江縣'],
+      ]
+
+      const url = 'https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-C0032-001?Authorization=CWA-794D14A2-B7B5-457D-BE64-F74FE01F54CB&format=JSON'
+      let originalData;
+      // 存放組織後的資料
+      let orgData = {};
+      let nowCities = regionAll[0];
+
+      // 期望放置的形式
+      // {
+      //  '台北市': 台北市的資料,
+      //  '台中市': 台中市的資料
+      // }
+      const cardRegion = document.querySelector('.card-region')
+      const btnAll = document.querySelectorAll('.btn');
+      btnAll.forEach((btn, index) => {
+        btn.addEventListener('click', function () {
+          //選新的範圍
+          nowCities = regionAll[index];
+          console.log(nowCities);
+          // 再顯示新的卡片
+          arrangeData();
+        })
+      })
+      fetchData();
+      function fetchData() {
+        //fetch 是非同步
+        fetch(url)
+          .then((response) => {
+            //將回應的資料用json格式解析
+            return response.json();
+          })
+          .then((data) => {
+            console.log(data);
+            // 原始資料給公用變數
+            originalData = data;
+            // 1. 整理資料 => 把有用的資料拿出來並整理
+            organizeData();
+            // 2.依照需求顯示需要的天氣資料
+            arrangeData();
+          });
+      }
+
+      function organizeData() {
+        const locations = originalData.records.location;
+
+        locations.forEach((location) => {
+          const locationName = location.locationName;
+          // console.log(locationName);
+
+          const weatherElement = location.weatherElement;
+          // console.log(weatherElement);
+
+          const startTime = weatherElement[0].time[0].startTime;
+          // console.log(startTime);
+
+          const wx = weatherElement[0].time[0].parameter.parameterName;
+          // console.log(wx);
+          const wxValue = weatherElement[0].time[0].parameter.parameterValue;
+          const pop = weatherElement[1].time[0].parameter.parameterName;
+          // console.log(pop);
+          const MinT = weatherElement[2].time[0].parameter.parameterName;
+          // console.log(MinT);
+          const Ci = weatherElement[3].time[0].parameter.parameterName;
+          // console.log(Ci);
+          const MaxT = weatherElement[4].time[0].parameter.parameterName;
+          // console.log(MaxT);
+
+          orgData[locationName] = {
+            // 左邊是key 右邊是值
+            'wx': wx,
+            'wxValue': wxValue,
+            'startTime': startTime,
+            'MinT': MinT,
+            'MaxT': MaxT,
+            'Ci': Ci,
+          };
+        });
+
+        console.log(orgData);
+      }
+
+      function arrangeData() {
+        cardRegion.innerHTML = '';
+        nowCities.forEach((city) => {
+          let cityData = orgData[city];
+          console.log(city);
+
+          showCard(city, cityData);
+        });
+      }
+
+      function showCard(city, cityData) {
+        console.log(cityData.wxValue);
+
+        let wxValue = cityData.wxValue;
+        // 小於10自動補0
+        if (wxValue < 10) {
+          wxValue = `0${wxValue}`;
+        }
+
+        const imgUrl = `https://www.cwa.gov.tw/V8/assets/img/weather_icons/weathers/svg_icon/night/${wxValue}.svg`;
+
+        cardRegion.innerHTML += `
+        <div class="card">
+        <h2>${city}</h2>
+       <div class="weather-info">
+        <div class="wx">${cityData.wx}</div>
+        <div class="tempture">最高溫:${cityData.MaxT}</div>
+        <div class="tempture">最低溫:${cityData.MinT}</div>
+        <div class="ci">舒適度:${cityData.Ci}</div>
+       </div>
+           <img src="${imgUrl}" alt="">
+        </div>
+      `
+      }
+
+    </script>
+</body>
+
+</html>
